@@ -101,7 +101,7 @@ func rawClassMeaning(_ classIndex: Int) -> String {
 
 ## Processed layer (iOS)
 
-`tapXRAirGestured` is the recommended path. TAPKit runs this filtering automatically. A latched hold stays until idle frames last at least 150 ms; a non-idle frame in that window keeps the hold. The 200 ms cooldown starts after that confirmed release. No two swipes, of any direction, emit within 300 ms of the previous emitted swipe. These windows use time, not frame count. Apps do not see the repeating raw class indexes. Prefer this enum for iOS code. `gesture.descriptionString()` is for logs. Do not add a second filter on these edges.
+`tapXRAirGestured` is the recommended path. TAPKit runs this filtering automatically. A latched hold stays until idle frames last at least 100 ms; a non-idle frame in that window keeps the hold. The 200 ms cooldown starts after that confirmed release. No two swipes, of any direction, emit within 300 ms of the previous emitted swipe. These windows use time, not frame count. Apps do not see the repeating raw class indexes. Prefer this enum for iOS code. `gesture.descriptionString()` is for logs. Do not add a second filter on these edges.
 
 | Case | Raw | Meaning |
 |------|-----|---------|

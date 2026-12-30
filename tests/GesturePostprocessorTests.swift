@@ -28,9 +28,9 @@ func testHoldReleaseUsesTime() {
     let processor = makeProcessor()
     expect(processor.call(110, now: t0 + 0.00).current == 110, "hold latches")
     expect(processor.call(100, now: t0 + 0.01).current == 110, "first idle keeps the hold")
-    expect(processor.call(100, now: t0 + 0.10).current == 110, "idle under 150 ms keeps the hold")
-    expect(processor.call(100, now: t0 + 0.159).current == 110, "idle at 149 ms keeps the hold")
-    expect(processor.call(100, now: t0 + 0.161).current == 100, "idle at 151 ms releases the hold")
+    expect(processor.call(100, now: t0 + 0.05).current == 110, "idle under 100 ms keeps the hold")
+    expect(processor.call(100, now: t0 + 0.109).current == 110, "idle at 99 ms keeps the hold")
+    expect(processor.call(100, now: t0 + 0.111).current == 100, "idle at 101 ms releases the hold")
 }
 
 func testHoldReleaseCancelsOnNonIdle() {
@@ -41,18 +41,18 @@ func testHoldReleaseCancelsOnNonIdle() {
     expect(processor.call(100, now: t0 + 0.06).current == 110, "new idle window starts")
     expect(processor.call(105, now: t0 + 0.10).current == 110, "non-idle cancels the pending release")
     expect(processor.call(100, now: t0 + 0.11).current == 110, "idle after cancel starts again")
-    expect(processor.call(100, now: t0 + 0.25).current == 110, "140 ms of idle is not enough")
-    expect(processor.call(100, now: t0 + 0.26).current == 100, "150 ms of idle releases")
+    expect(processor.call(100, now: t0 + 0.20).current == 110, "90 ms of idle is not enough")
+    expect(processor.call(100, now: t0 + 0.211).current == 100, "100 ms of idle releases")
 }
 
 func testCooldownStartsAfterConfirmedRelease() {
     let processor = makeProcessor()
     _ = processor.call(110, now: t0 + 0.00)
     _ = processor.call(100, now: t0 + 0.01)
-    expect(processor.call(100, now: t0 + 0.161).current == 100, "confirmed release")
-    expect(processor.call(105, now: t0 + 0.20).current == 100, "cooldown still active 39 ms after release")
-    expect(processor.call(100, now: t0 + 0.30).current == 100, "idle during cooldown")
-    expect(processor.call(105, now: t0 + 0.362).current == 105, "pinch after 200 ms cooldown")
+    expect(processor.call(100, now: t0 + 0.111).current == 100, "confirmed release")
+    expect(processor.call(105, now: t0 + 0.20).current == 100, "cooldown still active 89 ms after release")
+    expect(processor.call(100, now: t0 + 0.25).current == 100, "idle during cooldown")
+    expect(processor.call(105, now: t0 + 0.312).current == 105, "pinch after 200 ms cooldown")
 }
 
 func testConverterDropFollowsReleaseTiming() {
@@ -60,14 +60,14 @@ func testConverterDropFollowsReleaseTiming() {
     expect(edges(processor, 110, now: t0 + 0.00) == [.DragIndex], "grab on hold start")
     expect(edges(processor, 100, now: t0 + 0.01) == [], "no drop on the first idle")
     expect(edges(processor, 100, now: t0 + 0.10) == [], "no drop while release is pending")
-    expect(edges(processor, 100, now: t0 + 0.161) == [.Drop], "drop on confirmed release")
+    expect(edges(processor, 100, now: t0 + 0.111) == [.Drop], "drop on confirmed release")
 }
 
 func testConverterFistEndFollowsReleaseTiming() {
     let processor = makeProcessor()
     expect(edges(processor, 114, now: t0 + 0.00) == [.FistBegin], "fist begin")
     expect(edges(processor, 100, now: t0 + 0.05) == [], "fist stays held during pending release")
-    expect(edges(processor, 100, now: t0 + 0.201) == [.FistEnd], "fist end after 150 ms idle")
+    expect(edges(processor, 100, now: t0 + 0.151) == [.FistEnd], "fist end after 100 ms idle")
 }
 
 func testSwipeLockoutAnyDirection() {

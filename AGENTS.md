@@ -69,7 +69,7 @@ Tap bits: thumb = 1, index = 2, middle = 4, ring = 8, pinky = 16.
 
 TAPKit receives the **raw** gesture detections from the sensor (class indexes 100–114: idle, thumb swipes, pinches, pinch-holds, fist, fist-hold). See `tapkit-air-gestures` and `README.md` for the table.
 
-iOS TAPKit post-processes that stream automatically (150 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) and delivers **edges** on `tapXRAirGestured`. Use that processed callback. Set `processAirGestures = false` only when the app needs the original class indexes on `tapXRRawAirGestureClass`:
+iOS TAPKit post-processes that stream automatically (100 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) and delivers **edges** on `tapXRAirGestured`. Use that processed callback. Set `processAirGestures = false` only when the app needs the original class indexes on `tapXRRawAirGestureClass`:
 
 ```swift
 func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {

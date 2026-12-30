@@ -32,7 +32,7 @@ class GesturePostprocessor {
     static let DOUBLES = PINCHES.map { "DOUBLE_\($0)" }
     static let WINDOW_MS = 300.0
     static let COOLDOWN_MS = 200.0
-    static let holdReleaseMs = 150.0
+    static let holdReleaseMs = 100.0
     static let swipeLockoutMs = 300.0
 
     static func debugLabel(_ classIndex: Int) -> String {
@@ -68,7 +68,7 @@ class GesturePostprocessor {
         return call(classIndex, now: Self.monotonicTime())
     }
 
-    /// `now` is monotonic seconds. Tests pass a fake clock so the 150 ms and 300 ms rules do not depend on frame count.
+    /// `now` is monotonic seconds. Tests pass a fake clock so the 100 ms and 300 ms rules do not depend on frame count.
     func call(_ classIndex: Int, now: Double) -> (current: Int, previous: Int) {
         let previous = previousOutputIndex
         let final = process(classIndex, now: now)
