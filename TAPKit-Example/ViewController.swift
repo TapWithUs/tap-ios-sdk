@@ -98,8 +98,8 @@ class ViewController: UIViewController {
         //                 Each array element is defined in milliseconds.
         //      When [tapIdentifiers] is null or missing - the mode will be applied to ALL connected TAPs.
         //      Example:
-        //          TAPKit.sharedKit.vibrate(durations: [500,100,500])
-        //          Will send two 500 milliseconds haptics with a 100 milliseconds pause in the middle.
+        //          TAPKit.sharedKit.vibrate(durations: [100])
+        //          Will send one 100 millisecond haptic.
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -124,7 +124,7 @@ class ViewController: UIViewController {
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         super.touchesBegan(touches, with: event)
         
-        TAPKit.sharedKit.vibrate(durations: [0,20,80])
+        TAPKit.sharedKit.vibrate(durations: [100])
     }
 }
 

@@ -7,7 +7,7 @@ description: Handle TAPXRAirGesture (processed click, drag, drop, fist, swipe) o
 
 TapXR (current developer firmware) and TapBand share the same BLE API and the **full** gesture set: taps, thumb swipes up/down/left/right, thumb-to-finger pinches with hold, and fist with hold. TapBand is coming soon (not for sale): https://www.tapwithus.com/tapband-waitlist/
 
-Every Tap SDK receives the **raw** detections from the sensor. iOS TAPKit also exposes a **processed** layer on `tapXRAirGestured`. Use that processed callback in iOS apps. Tap Strap air gestures are at the end of this page.
+TAPKit receives the **raw** detections from the sensor and post-processes them automatically. The **processed** layer is `tapXRAirGestured`. Use that processed callback in iOS apps. Do not filter those events a second time. Tap Strap air gestures are at the end of this page.
 
 The device runs one vision model at a time:
 
@@ -50,9 +50,9 @@ You can switch at runtime. Read the current state with `getVisionSensorModel(for
 
 `setTAPInputMode` also writes these features. A later mode change can overwrite a direct `setFeature` call. Set the mode first, then the vision model.
 
-## Raw detections (every Tap SDK)
+## Raw detections
 
-The sensor reports class indexes. TAPKit receives this stream. Other Tap SDKs expose the integers directly. On iOS there is **no** `TAPKitDelegate` method for the class index; TAPKit consumes the stream and then calls `tapXRAirGestured`.
+The sensor reports class indexes. TAPKit receives this stream. By default TAPKit post-processes it and calls `tapXRAirGestured`. To receive the original class indexes, set `TAPKit.sharedKit.processAirGestures = false` and implement `tapXRRawAirGestureClass(identifier:classIndex:)`. That opt-out skips the processed callback for those packets.
 
 | Index | Label | Meaning |
 |-------|-------|---------|
@@ -101,7 +101,7 @@ func rawClassMeaning(_ classIndex: Int) -> String {
 
 ## Processed layer (iOS)
 
-`tapXRAirGestured` delivers **edges** after TAPKit post-processes the raw stream: 200 ms cooldown, hold latching (a hold stays until idle), swipe debounce. Apps do not see the repeating raw class indexes. Prefer this enum for iOS code. `gesture.descriptionString()` is for logs.
+`tapXRAirGestured` is the recommended path. TAPKit runs this filtering automatically: 200 ms cooldown, hold latching (a hold stays until idle), swipe debounce. Apps do not see the repeating raw class indexes. Prefer this enum for iOS code. `gesture.descriptionString()` is for logs. Do not add a second filter on these edges.
 
 | Case | Raw | Meaning |
 |------|-----|---------|
@@ -116,8 +116,8 @@ func rawClassMeaning(_ classIndex: Int) -> String {
 ```swift
 func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
     switch gesture {
-    case .SwipeLeft: goBack()
-    case .ClickIndex: select()
+    case .SwipeLeft: previousItem()
+    case .ClickIndex: selectItem()
     case .DragIndex: beginGrab()
     case .Drop: endGrab()
     case .FistBegin: hideControls()
@@ -129,14 +129,23 @@ func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
 
 Map from raw class to processed edge (after post-process): `LEFT`→`SwipeLeft`, `AB`→`ClickIndex`, `AB_HOLD`→`DragIndex` (once), idle after a hold→`Drop` or `FistEnd`.
 
-## Standby (TapXR and TapBand)
+Opt out of processing only when the app needs the original class indexes. This opt-out applies to the class-index stream on TapXR and TapBand:
 
 ```swift
-TAPKit.sharedKit.setFeature(.standbyGestureDetection, enabled: true, forIdentifiers: [identifier])
-TAPKit.sharedKit.setStandbyState(false, forIdentifiers: [identifier]) // wake
+TAPKit.sharedKit.processAirGestures = false
+
+func tapXRRawAirGestureClass(identifier: String, classIndex: Int) {
+    // classIndex is 100...114. See the raw table above.
+}
 ```
 
-`tapChangedStandbyState(identifier:isInStandby:)` reports changes. `getStandbyState(forIdentifier:)` reads it.
+## Haptics
+
+Read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose one 100 ms vibration when a swipe, fist, or mode switch is registered, unless another skill already gives that event a haptic. Entering or leaving standby vibrates only if the app needs it.
+
+## Standby (TapXR and TapBand)
+
+Use `tapkit-standby`. By default `standbyGestureDetection` is on: a double pinch puts the device into standby, and a double pinch during standby wakes it. The app listens for `tapChangedStandbyState(identifier:isInStandby:)`.
 
 ## Tap Strap air gestures
 
@@ -161,3 +170,4 @@ The `TAPAirGesture` cases whose raw values are ≥ 100 are older XR payload valu
 
 - Enums and device configuration: `README.md` in the SDK repository
 - Knob and D-Pad recipes built on processed edges: `tapkit-knob`, `tapkit-dpad`
+- Standby: `tapkit-standby`

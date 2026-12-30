@@ -93,12 +93,15 @@ Do not add a library that injects global keystrokes. iOS apps cannot drive other
 
 ## Haptic feedback
 
+Read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in.
+
+Propose one 100 ms vibration for each tap that triggers an action. For a double tap, vibrate once for the double tap. For frequent typing-style taps, propose no haptics for individual taps.
+
 ```swift
-TAPKit.sharedKit.vibrate(durations: [80], forIdentifiers: [identifier])
-TAPKit.sharedKit.vibrate(durations: [100, 100, 100], forIdentifiers: nil) // on, pause, on
+TAPKit.sharedKit.vibrate(durations: [100], forIdentifiers: [identifier])
 ```
 
-Values are milliseconds, quantized to 10 ms, maximum 18 values. `nil` identifiers vibrate every connected device. Delegate callbacks are already on the main queue, so call `vibrate` directly.
+Values are milliseconds, quantized to 10 ms, maximum 18 values. `nil` identifiers vibrate every connected device. Delegate callbacks are already on the main queue, so call `vibrate` directly after the human approves the plan.
 
 ## Docs
 

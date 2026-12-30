@@ -31,6 +31,17 @@ open class TAPKit : NSObject {
     private var tapHoldController :TapHoldController
     private var gesturePost : GesturePostprocessor
     public var sendModeInBackground : Bool
+    /// When `true` (default), TAPKit post-processes V2 air-gesture class indexes
+    /// and delivers `TAPXRAirGesture` edges on `tapXRAirGestured`.
+    /// Set to `false` to receive the original class indexes on
+    /// `tapXRRawAirGestureClass(identifier:classIndex:)`.
+    @objc public var processAirGestures : Bool = true {
+        didSet {
+            if oldValue != processAirGestures {
+                self.gesturePost = GesturePostprocessor(holdDebounce: true, aggregatedDoubles: false)
+            }
+        }
+    }
     
     private var modesTimer : Timer?
     private var v2KeepaliveTimer : Timer?
@@ -451,6 +462,12 @@ extension TAPKit {
                 return
             }
             let classIndex = Int(first)
+            if !self.processAirGestures {
+                self.delegatesController.run(action: { d in
+                    d.tapXRRawAirGestureClass?(identifier: identifier, classIndex: classIndex)
+                })
+                return
+            }
             let (post, previousPost) = self.gesturePost.call(classIndex)
             let current = GesturePostprocessor.ToTapXRV2AirGesture(post)
             let previous = GesturePostprocessor.ToTapXRV2AirGesture(previousPost)

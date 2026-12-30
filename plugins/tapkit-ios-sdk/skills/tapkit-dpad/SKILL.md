@@ -74,8 +74,10 @@ func apply(_ events: [DpadEvent], _ identifier: String?) {
         case .pinch(let index):
             select(index)
             buzz(identifier)
-        case .hold(_), .mode(_):
+        case .hold(_):
             buzz(identifier)
+        case .mode(_):
+            break
         case .rotate(let degrees):
             rotate(degrees)
         case .drag(let dx, let dy):
@@ -92,7 +94,7 @@ func apply(_ events: [DpadEvent], _ identifier: String?) {
 
 func buzz(_ identifier: String?) {
     guard let identifier else { return }
-    TAPKit.sharedKit.vibrate(durations: [40], forIdentifiers: [identifier])
+    TAPKit.sharedKit.vibrate(durations: [100], forIdentifiers: [identifier])
 }
 ```
 
@@ -109,8 +111,11 @@ func buzz(_ identifier: String?) {
 - Drag deltas are raw device units. Multiply by a gain (TAP_EV uses about 0.45 points per unit) and clamp to the screen.
 - Rotate degrees are relative to the start of the hold. TAP_EV multiplies by about 1.8 for a stronger visual turn.
 - If a drag should not stay after release, snap the item back on `.release`.
+- Read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose one 100 ms vibration when a pinch or hold is registered. Do not vibrate a second time on mode lock, and do not vibrate during dragging or rotating. Also propose swipes if the user needs feedback for navigation.
 
 `PotentialDragOrClick*` (raw 10–13) is ignored. Wait for the click, drag, or drop.
+
+Standby: `tapkit-standby`.
 
 ## Ideas
 

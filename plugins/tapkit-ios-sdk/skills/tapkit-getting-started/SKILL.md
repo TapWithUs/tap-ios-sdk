@@ -70,7 +70,7 @@ TAPKit.sharedKit.setVisionSensorOpMode(.trigger, forIdentifiers: [identifier])
 ## 5. Callback rules
 
 - Delegate methods run on the main queue. Update UI directly. Do not do heavy work or block.
-- `vibrate(durations:forIdentifiers:)` gives haptic feedback. Values are on/pause milliseconds, 10 ms steps, at most 18 values.
+- `vibrate(durations:forIdentifiers:)` gives haptic feedback. Values are on/pause milliseconds, 10 ms steps, at most 18 values. Read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose a single 100 ms vibration when the app is first ready. Show reconnects on screen without vibrating.
 - Battery, firmware, and hardware version are read on connect and also via `readBatteryLevel`, `readFirmwareVersion`, and `readHardwareVersion`. Results come back through the matching `tapDidRead*` methods. Versions are integers `MMmmbb` (`30200` = 3.2.0).
 - Logs: `TAPKit.log.disableAllEvents()`, or `TAPKit.log.enable(event: .error)`.
 
@@ -90,4 +90,5 @@ TAPKit.sharedKit.setVisionSensorOpMode(.trigger, forIdentifiers: [identifier])
 
 - API reference: `README.md` in the SDK repository
 - Working sample: `TAPKit-Example/ViewController.swift`
-- Next skills: `tapkit-tapping`, `tapkit-air-gestures`, `tapkit-motion`, `tapkit-raw-sensors`, `tapkit-knob`, `tapkit-dpad`, `tapkit-build-an-app`
+- Next skills: `tapkit-tapping`, `tapkit-air-gestures`, `tapkit-motion`, `tapkit-raw-sensors`, `tapkit-knob`, `tapkit-dpad`, `tapkit-standby`, `tapkit-build-an-app`
+- Standby on TapXR and TapBand: `tapkit-standby`

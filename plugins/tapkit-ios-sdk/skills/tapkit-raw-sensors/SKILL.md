@@ -93,7 +93,12 @@ func rawSensorDataReceived(identifier: String, data: RawSensorData) {
 
 Write `rows` to a file from a button, not from the callback. Share the file with the system share sheet.
 
+## Haptics
+
+Do not vibrate during continuous sensor streaming. If this skill later adds haptics, read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in.
+
 ## Docs
 
 - Raw sensor section of `README.md` in the SDK repository
 - Parsed type: `TAPKit-iOS/Helpers/RawSensorData/RawSensorData.swift`
+- Standby: `tapkit-standby`. In standby, raw IMU data keeps streaming if that feature is enabled.

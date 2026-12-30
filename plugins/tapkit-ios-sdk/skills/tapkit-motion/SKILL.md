@@ -66,7 +66,12 @@ smooth = alpha * value + (1 - alpha) * smooth // alpha around 0.3
 
 If a direction is mirrored on the user's device, flip the sign and ask them to try again.
 
+## Haptics
+
+Do not vibrate during continuous motion or cursor movement. If this skill later adds haptics, read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in.
+
 ## Docs
 
 - `moused` and `tapDidChangeOrientation`: `README.md` in the SDK repository
 - Combining motion with pinch-hold: `tapkit-knob`, `tapkit-dpad`
+- Standby: `tapkit-standby`
