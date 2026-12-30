@@ -4,7 +4,11 @@
 //
 
 import Foundation
+#if canImport(Darwin)
 import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 class GesturePostprocessor {
 
@@ -28,6 +32,8 @@ class GesturePostprocessor {
     static let DOUBLES = PINCHES.map { "DOUBLE_\($0)" }
     static let WINDOW_MS = 300.0
     static let COOLDOWN_MS = 200.0
+    static let holdReleaseMs = 100.0
+    static let swipeLockoutMs = 300.0
 
     static func debugLabel(_ classIndex: Int) -> String {
         if let name = IDX_LBL[classIndex] {
@@ -45,7 +51,9 @@ class GesturePostprocessor {
     private var pendingReleased = false
     private var holdActive = false
     private var holdLabel: Int?
+    private var holdIdleStartedAt: Double?
     private var lastFiredAt: Double = 0
+    private var lastSwipeEmittedAt: Double?
     private var previousOutputIndex: Int
 
     init(holdDebounce: Bool = true, aggregatedDoubles: Bool = true) {
@@ -57,14 +65,18 @@ class GesturePostprocessor {
     }
 
     func call(_ classIndex: Int) -> (current: Int, previous: Int) {
+        return call(classIndex, now: Self.monotonicTime())
+    }
+
+    /// `now` is monotonic seconds. Tests pass a fake clock so the 100 ms and 300 ms rules do not depend on frame count.
+    func call(_ classIndex: Int, now: Double) -> (current: Int, previous: Int) {
         let previous = previousOutputIndex
-        let final = process(classIndex)
+        let final = process(classIndex, now: now)
         previousOutputIndex = final
         return (current: final, previous: previous)
     }
 
-    private func process(_ classIndex: Int) -> Int {
-        let now = Self.monotonicTime()
+    private func process(_ classIndex: Int, now: Double) -> Int {
         let n = Self.LBL_IDX["NONE"]!
         let knownName = Self.IDX_LBL[classIndex]
         let name = knownName ?? "NONE"
@@ -76,18 +88,37 @@ class GesturePostprocessor {
         if Self.HOLDS.contains(name), !holdActive || classIndex == holdLabel {
             holdActive = true
             holdLabel = classIndex
+            holdIdleStartedAt = nil
             out = classIndex
             reason = "hold"
         } else if holdActive {
             if classIndex == n {
-                holdActive = false
-                lastFiredAt = now
-                out = n
-                reason = "hold released"
+                if let started = holdIdleStartedAt {
+                    if (now - started) * 1000 >= Self.holdReleaseMs {
+                        holdActive = false
+                        holdLabel = nil
+                        holdIdleStartedAt = nil
+                        lastFiredAt = now
+                        out = n
+                        reason = "hold released"
+                    } else {
+                        out = holdLabel ?? n
+                        reason = "hold release pending"
+                    }
+                } else {
+                    holdIdleStartedAt = now
+                    out = holdLabel ?? n
+                    reason = "hold release pending"
+                }
             } else {
+                holdIdleStartedAt = nil
                 out = holdLabel ?? n
                 reason = "hold latched over \(name)"
             }
+        } else if Self.SWIPES.contains(name) {
+            // Swipe lockout replaces idle-gating for swipes.
+            out = classIndex
+            reason = "swipe"
         } else if prev != n && classIndex != n {
             out = n
             reason = "consecutive non-none suppressed"
@@ -129,11 +160,21 @@ class GesturePostprocessor {
             reason = "marked pending \(pending!) released"
         }
 
+        let candidateName = Self.IDX_LBL[final] ?? "NONE"
+        if Self.SWIPES.contains(candidateName), let lastSwipe = lastSwipeEmittedAt,
+           (now - lastSwipe) * 1000 < Self.swipeLockoutMs {
+            final = n
+            reason = "swipe lockout; \(reason)"
+        }
+
         if (now - lastFiredAt) * 1000 < Self.COOLDOWN_MS {
             Self.logPostprocess(classIndex: classIndex, knownName: knownName, final: n, reason: "cooldown; \(reason)")
             return n
         }
         let outName = Self.IDX_LBL[final] ?? "NONE"
+        if Self.SWIPES.contains(outName) {
+            lastSwipeEmittedAt = now
+        }
         if !Self.HOLDS.contains(outName), outName != "NONE" {
             lastFiredAt = now
         }
@@ -159,7 +200,7 @@ class GesturePostprocessor {
     }
 
     private static func monotonicTime() -> Double {
-        var timespec = Darwin.timespec()
+        var timespec = timespec()
         clock_gettime(CLOCK_MONOTONIC, &timespec)
         return Double(timespec.tv_sec) + Double(timespec.tv_nsec) / 1_000_000_000.0
     }

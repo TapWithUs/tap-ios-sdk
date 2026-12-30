@@ -41,6 +41,10 @@ jobs:
             .cursor/rules/tapkit-ios-sdk.mdc \
             tests/check_install_skills.sh \
             tests/SkillLogicTests.swift \
+            tests/GesturePostprocessorTests.swift \
+            TAPKit-iOS/AirGesture/GesturePostprocessor.swift \
+            TAPKit-iOS/AirGesture/TAPXRV2AirGestureConverter.swift \
+            TAPKit-iOS/AirGesture/TAPXRAirGesture.swift \
             .github/workflows/skills.yml)"
           if [ -n "$files" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"

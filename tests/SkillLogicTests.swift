@@ -8,17 +8,25 @@ func expect(_ condition: Bool, _ message: String) {
 }
 
 func testKnob() {
-    var knob = KnobTracker(stepDegrees: 2)
+    var knob = KnobTracker()
+    expect(knob.stepDegrees == 2, "default step is 2 degrees")
+    expect(knob.clockwiseIncreases == true, "clockwise increases by default")
     expect(knob.onRoll(10) == 0, "idle roll")
     expect(knob.onGesture(6) == "start" && knob.active == 1, "middle pinch grabs knob 1")
     expect(knob.onRoll(10) == 0, "first roll sets the reference")
     let steps = [knob.onRoll(11), knob.onRoll(12), knob.onRoll(15), knob.onRoll(9)]
-    expect(steps.count == 4 && steps[0] == 0 && steps[1] == 1 && steps[2] == 1 && steps[3] == -2, "step sequence \(steps)")
+    expect(steps.count == 4 && steps[0] == 0 && steps[1] == -1 && steps[2] == -1 && steps[3] == 2, "clockwise-increases step sequence \(steps)")
     expect(knob.onGesture(5) == "start" && knob.active == 0, "a different pinch re-grabs")
-    expect(knob.onRoll(179) == 0 && knob.onRoll(-177) == 2, "wrap across ±180")
+    expect(knob.onRoll(179) == 0 && knob.onRoll(-177) == -2, "wrap across ±180")
     expect(knob.onGesture(9) == "release" && knob.active == nil, "Drop releases")
     expect(knob.onGesture(9) == nil, "Drop while idle is ignored")
     expect(knob.onRoll(40) == 0, "roll while idle stays zero")
+
+    var raw = KnobTracker(stepDegrees: 2, clockwiseIncreases: false)
+    expect(raw.onGesture(6) == "start", "raw direction grabs")
+    expect(raw.onRoll(10) == 0, "raw direction sets the reference")
+    let rawSteps = [raw.onRoll(11), raw.onRoll(12), raw.onRoll(15), raw.onRoll(9)]
+    expect(rawSteps[0] == 0 && rawSteps[1] == 1 && rawSteps[2] == 1 && rawSteps[3] == -2, "raw roll steps \(rawSteps)")
 }
 
 func testDpadRotateLock() {

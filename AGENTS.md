@@ -56,6 +56,7 @@ All methods are optional. They run on the main queue. Keep them short; move heav
 | `moused(identifier:velocityX:velocityY:isMouse:)` | Air-mouse deltas. `isMouse == false` is an idle packet. |
 | `tapDidChangeOrientation(roll:pitch:yaw:)` | Orientation in degrees. This callback has no device identifier. |
 | `tapXRAirGestured(identifier:gesture:)` | iOS processed air-gesture layer (`TAPXRAirGesture`): per-finger click, drag, drop, swipe, fist begin/end. |
+| `tapXRRawAirGestureClass(identifier:classIndex:)` | Original class indexes 100–114. Only when `processAirGestures` is `false`. |
 | `tapAirGestured(identifier:gesture:)` | Tap Strap air gestures (`TAPAirGesture`). |
 | `rawSensorDataReceived(identifier:data:)` | Raw accelerometer / gyro sample, only in raw-sensor or `v2Debug()` mode. |
 | `tapDidReadBatteryLevel` / `tapDidReadHardwareVersion` / `tapDidReadFirmwareVersion` / `tapDidReadSerialNumber` | Device info. Versions are `MMmmbb` integers (`30200` = 3.2.0). |
@@ -66,9 +67,9 @@ Tap bits: thumb = 1, index = 2, middle = 4, ring = 8, pinky = 16.
 
 ## Raw detections vs the iOS processed layer
 
-Every Tap SDK receives the **raw** gesture detections from the sensor (class indexes 100–114: idle, thumb swipes, pinches, pinch-holds, fist, fist-hold). See `tapkit-air-gestures` and `README.md` for the table.
+TAPKit receives the **raw** gesture detections from the sensor (class indexes 100–114: idle, thumb swipes, pinches, pinch-holds, fist, fist-hold). See `tapkit-air-gestures` and `README.md` for the table.
 
-iOS TAPKit **also** post-processes that stream (200 ms cooldown, hold latching, swipe debounce) and delivers **edges** on `tapXRAirGestured`:
+iOS TAPKit post-processes that stream automatically (100 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) and delivers **edges** on `tapXRAirGestured`. Use that processed callback. Set `processAirGestures = false` only when the app needs the original class indexes on `tapXRRawAirGestureClass`:
 
 ```swift
 func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
@@ -93,7 +94,8 @@ func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
 - On TapXR and TapBand, controller mode enables model detection and IMU motion. `TAPXRState` selects the vision model (`.tapping()` → tapping model + trigger, `.airMouse()` → air-gesture model + stream). You can also call `setVisionSensorModel` and `setVisionSensorOpMode`.
 - `setTAPInputMode` writes `TAPV2DeviceFeature` flags. A later mode change can overwrite a direct `setFeature` call.
 - One vision model at a time: `.tapping` with `.trigger`, or `.airGesture` with `.stream`.
-- Haptics: `vibrate(durations:forIdentifiers:)`. Values are on/pause milliseconds, 10 ms steps, up to 18 values (each value is sent as `ms/10`, so the useful range is 10–2550).
+- Haptics: `vibrate(durations:forIdentifiers:)`. Values are on/pause milliseconds, 10 ms steps, up to 18 values (each value is sent as `ms/10`, so the useful range is 10–2550). Read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in. A single haptic is 100 ms.
+- Standby: `tapkit-standby`. Keep the feature name `standbyGestureDetection`.
 - By default the SDK switches devices to text mode when the app backgrounds. Set `sendModeInBackground = true` to keep the current mode.
 - `getFeature` / `getVisionSensorModel` / `getIMUSensitivity` / `getStandbyState` are Swift-only completion handlers. The `set*` APIs are visible to Objective-C.
 - `setIMUSensitivity` takes `TAPIMUGyroSensitivity` and `TAPIMUAcclSensitivity`. Example: `setIMUSensitivity(.dps250, accelerometer: .g2, forIdentifiers: ids)`. Do not pass raw integers. `.dps125` and `.g2` are the lowest ranges (wire byte `1`).
@@ -106,11 +108,12 @@ func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
 |-------|---------|
 | `tapkit-getting-started` | add the framework, pairing, the connect order, a view-controller template, troubleshooting |
 | `tapkit-tapping` | finger combinations, double taps, input modes, haptics |
-| `tapkit-air-gestures` | raw firmware detections, iOS processed `TAPXRAirGesture`, Tap Strap `TAPAirGesture`, standby |
+| `tapkit-air-gestures` | raw firmware detections, iOS processed `TAPXRAirGesture`, Tap Strap `TAPAirGesture` |
 | `tapkit-motion` | pointer deltas, roll / pitch / yaw, AssistiveTouch mouse |
 | `tapkit-raw-sensors` | raw accelerometer / gyro, `TAPIMUGyroSensitivity` / `TAPIMUAcclSensitivity` / `TAPFingerAcclSensitivity` |
 | `tapkit-knob` | pinch-hold + wrist roll to change a value |
 | `tapkit-dpad` | swipes, click to select, hold to rotate or drag |
+| `tapkit-standby` | TapXR / TapBand standby, double-pinch wake, host-only control |
 | `tapkit-build-an-app` | complete iOS apps: UIKit or SwiftUI, one interaction at a time |
 
 Skill files live in `plugins/tapkit-ios-sdk/skills/<name>/SKILL.md`. Install them into an app repo with `./install-skills.sh`.
@@ -123,4 +126,4 @@ Only for work on the SDK itself (not for apps that use it):
 - The canonical integration sample is `TAPKit-Example/ViewController.swift`.
 - `.cursor/skills/tapkit-ios-sdk/SKILL.md` is the in-repo reference for agents editing this SDK. The installable app skills live under `plugins/tapkit-ios-sdk/skills/` and are what `install-skills.sh` copies.
 - When the public API changes, update `README.md`, `AGENTS.md`, `.cursor/rules/tapkit-ios-sdk.mdc`, and the matching skill.
-- Installer check (no Xcode required): `bash tests/check_install_skills.sh`. If `swiftc` is on `PATH`, that script also compiles the knob and D-Pad logic tests.
+- Installer check (no Xcode required): `bash tests/check_install_skills.sh`. If `swiftc` is on `PATH`, that script also compiles the knob, D-Pad, and gesture postprocessor logic tests.

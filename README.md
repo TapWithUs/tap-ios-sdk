@@ -125,6 +125,7 @@ curl -sL https://raw.githubusercontent.com/TapWithUs/tap-ios-sdk/master/install-
 | `tapkit-raw-sensors` | raw accelerometer and gyro, `TAPIMUGyroSensitivity` / `TAPIMUAcclSensitivity` |
 | `tapkit-knob` | pinch-hold and twist to change a value |
 | `tapkit-dpad` | swipe, select, hold to rotate or drag |
+| `tapkit-standby` | TapXR / TapBand standby, double-pinch wake, host-only control |
 | `tapkit-build-an-app` | a complete iOS app, one interaction at a time |
 
 Agents editing **this** repository also have `.cursor/skills/tapkit-ios-sdk/SKILL.md`. That file stays here; `install-skills.sh` does not copy it into app projects.
@@ -148,6 +149,7 @@ All delegate methods are **optional**. Multiple delegates are supported.
     @objc optional func tapChangedAirGesturesState(identifier: String, isInAirGesturesState: Bool)
     @objc optional func tapAirGestured(identifier: String, gesture: TAPAirGesture)
     @objc optional func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture)
+    @objc optional func tapXRRawAirGestureClass(identifier: String, classIndex: Int)
 
     @objc optional func tapDidReadHardwareVersion(identifier: String, hw: Int)
     @objc optional func tapDidReadFirmwareVersion(identifier: String, fw: Int)
@@ -181,13 +183,14 @@ All delegate methods are **optional**. Multiple delegates are supported.
 
 ### Air gestures
 
-Every Tap SDK receives **raw** gesture detections from the sensor (class indexes 100–114). iOS TAPKit also exposes a **processed** layer. See [Raw detections and the iOS processed layer](#raw-detections-and-the-ios-processed-layer).
+TAPKit receives **raw** gesture detections from the sensor (class indexes 100–114) and post-processes them automatically. See [Raw detections and the iOS processed layer](#raw-detections-and-the-ios-processed-layer).
 
 | Callback | Description |
 |----------|-------------|
 | `tapChangedAirGesturesState(identifier:isInAirGesturesState:)` | Device entered or left air-gesture mode (Tap Strap path). |
 | `tapAirGestured(identifier:gesture:)` | Tap Strap air gestures. See [TAPAirGesture](#tapairgesture-tap-strap). |
 | `tapXRAirGestured(identifier:gesture:)` | iOS processed edges (click, drag, drop, swipe, fist begin/end). See [TAPXRAirGesture](#tapxrairgesture-ios-processed-layer). |
+| `tapXRRawAirGestureClass(identifier:classIndex:)` | Original class indexes 100–114. Fires only when `processAirGestures` is `false`. |
 
 ### Device info
 
@@ -242,10 +245,10 @@ TAPKit.sharedKit.setDefaultTAPXRState(TAPXRState.userControl(), applyImmediate: 
 ### Haptics
 
 ```swift
-TAPKit.sharedKit.vibrate(durations: [500, 100, 500], forIdentifiers: nil)
+TAPKit.sharedKit.vibrate(durations: [100], forIdentifiers: nil)
 ```
 
-`durations` alternates haptic-on and pause segments in **milliseconds** (up to 18 values used). Pass `nil` identifiers to vibrate all connected devices.
+`durations` alternates haptic-on and pause segments in **milliseconds** (up to 18 values used). Pass `nil` identifiers to vibrate all connected devices. A single haptic in app guidance is 100 ms. See the Haptics section in `tapkit-build-an-app`.
 
 ### Device reads
 
@@ -281,7 +284,7 @@ TAPKit.sharedKit.getFeature(.modelDetection, forIdentifier: uuid) { enabled in
 | `.modelDetection` | 1 | On-device tap / air-gesture model detection (`tapped`, `tapXRAirGestured`). |
 | `.imuMotionData` | 2 | IMU motion stream (`moused`, `tapDidChangeOrientation`). |
 | `.triggerDetections` | 3 | Trigger detections (reserved; not implemented in current firmware). |
-| `.standbyGestureDetection` | 4 | Wake-gesture detection while the device is in standby. |
+| `.standbyGestureDetection` | 4 | Autonomous standby transitions. On by default. A double pinch while the device is active puts it into standby; a double pinch during standby wakes it. The app receives the state change on `tapChangedStandbyState`. |
 
 #### Vision sensor (TapXR and TapBand)
 
@@ -319,13 +322,24 @@ TAPKit.sharedKit.getIMUSensitivity(forIdentifier: uuid) { (reading: TAPIMUSensit
 
 #### Standby
 
+Standby gesture detection (`standbyGestureDetection`) is on by default. A double pinch while the device is active puts it into standby, and a double pinch during standby wakes it. The device changes state on its own. There is no separate double-pinch event. The app receives `tapChangedStandbyState(identifier:isInStandby:)`.
+
+The app can also set or read standby at any time:
+
 ```swift
 TAPKit.sharedKit.setStandbyState(true, forIdentifiers: [uuid])
 
 TAPKit.sharedKit.getStandbyState(forIdentifier: uuid) { isInStandby in ... }
 ```
 
-Unsolicited standby changes are delivered via the `tapChangedStandbyState(identifier:isInStandby:)` delegate callback.
+To let the app control every transition, turn the feature off, provide a wake path such as a button, then confirm the feature is off before sending the device to standby:
+
+```swift
+TAPKit.sharedKit.setFeature(.standbyGestureDetection, enabled: false, forIdentifiers: [uuid])
+TAPKit.sharedKit.getFeature(.standbyGestureDetection, forIdentifier: uuid) { enabled in ... }
+```
+
+On wake, the device restores IMU settings, detectors, feature flags, and the camera with the last operating mode and model. The app does not need to re-apply those settings. See `tapkit-standby`.
 
 All getters accept an optional `timeout:` parameter (default 2 seconds, `TAPKit.v2ConfigGetTimeout`); completions run on the main queue. If a second get of the same kind is issued to the same device before the first completes, the first completes with `nil`.
 
@@ -423,7 +437,7 @@ TAPKit.sharedKit.setTAPXRState(TAPXRState.airMouse(), forIdentifiers: ["device-u
 
 ## Raw detections and the iOS processed layer
 
-The sensor reports **raw** class indexes. Every Tap SDK receives that stream. Current TapXR developer firmware and TapBand report the full set: taps (via the tapping model), thumb swipes, thumb-to-finger pinches with hold, and fist with hold.
+The sensor reports **raw** class indexes. TAPKit receives that stream. Current TapXR developer firmware and TapBand report the full set: taps (via the tapping model), thumb swipes, thumb-to-finger pinches with hold, and fist with hold.
 
 | Index | Label | Meaning |
 |-------|-------|---------|
@@ -443,7 +457,7 @@ The sensor reports **raw** class indexes. Every Tap SDK receives that stream. Cu
 | 113 | `AE_HOLD` | pinch held, thumb + pinky |
 | 114 | `FIST_HOLD` | fist held |
 
-There is no `TAPKitDelegate` method for these integers. TAPKit consumes the stream, then emits processed edges.
+By default TAPKit consumes the stream, post-processes it, and emits processed edges on `tapXRAirGestured`. Set `TAPKit.sharedKit.processAirGestures = false` to receive the original class indexes on `tapXRRawAirGestureClass(identifier:classIndex:)`.
 
 ```swift
 // Firmware class indexes. Not TAPXRAirGesture.rawValue (None is 0, not 100).
@@ -460,7 +474,7 @@ func rawClassMeaning(_ classIndex: Int) -> String {
 }
 ```
 
-**iOS processed layer.** TAPKit post-processes the stream (200 ms cooldown, hold latching, swipe debounce) and delivers `TAPXRAirGesture` on `tapXRAirGestured`. That is the app-facing air-gesture API on iOS.
+**iOS processed layer.** TAPKit post-processes the stream automatically and delivers `TAPXRAirGesture` on `tapXRAirGestured`. A latched hold releases only after idle frames last at least 100 ms. A non-idle frame in that window keeps the hold. The 200 ms cooldown starts after the confirmed release. No two swipes, of any direction, emit within 300 ms of the previous emitted swipe. These windows use elapsed time, not frame count. That is the recommended app-facing air-gesture API on iOS. Do not filter those events a second time.
 
 ---
 
@@ -509,7 +523,7 @@ func tapAirGestured(identifier: String, gesture: TAPAirGesture) {
 
 ## TAPXRAirGesture (iOS processed layer)
 
-Delivered via `tapXRAirGestured`. TAPKit post-processes the raw class stream (debounce and hold latching) and fuses mouse movement with pinch states for drag/click detection on some TapXR hardware paths.
+Delivered via `tapXRAirGestured`. TAPKit post-processes the raw class stream (100 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) and fuses mouse movement with pinch states for drag/click detection on some TapXR hardware paths.
 
 ```swift
 @objc public enum TAPXRAirGesture : Int {
@@ -554,7 +568,7 @@ Use `gesture.descriptionString()` for debugging.
 
 `PotentialDragOrClick*` (10–13) can appear on some TapXR hardware while TAPKit is still deciding click versus drag. Ignore it until a click, drag, or drop arrives. Current developer firmware goes through the processed converter, which emits click, drag, drop, swipe, and fist edges, not the potential cases.
 
-Map from raw class (after post-process): `LEFT`→`SwipeLeft`, `AB`→`ClickIndex`, `AB_HOLD`→`DragIndex` (once), idle after a hold→`Drop` or `FistEnd`.
+Map from raw class (after post-process): `LEFT`→`SwipeLeft`, `AB`→`ClickIndex`, `AB_HOLD`→`DragIndex` (once). `Drop` or `FistEnd` arrives after the hold-release debounce confirms the release.
 
 ---
 

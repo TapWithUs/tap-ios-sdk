@@ -6,16 +6,21 @@
 // DragIndex...DragPinky (5...8) grab knobs 0...3. Drop (9) releases.
 // The iOS SDK emits those as edges, so this tracker does not count
 // repeating "none" packets.
+//
+// Clockwise rotation is a negative change in roll. By default
+// clockwiseIncreases is true, so clockwise raises the value.
 
 import Foundation
 
 struct KnobTracker {
     var stepDegrees: Double
+    var clockwiseIncreases: Bool
     private(set) var active: Int?
     private var anchor: Double?
 
-    init(stepDegrees: Double = 1) {
+    init(stepDegrees: Double = 2, clockwiseIncreases: Bool = true) {
         self.stepDegrees = stepDegrees
+        self.clockwiseIncreases = clockwiseIncreases
     }
 
     /// Shortest signed angle, so crossing ±180 does not jump.
@@ -42,6 +47,8 @@ struct KnobTracker {
     }
 
     /// Signed steps, or 0 when no knob is held or the hand has not moved a full step.
+    /// The anchor follows the raw roll change. When `clockwiseIncreases` is true,
+    /// the returned steps are negated so clockwise raises the value.
     mutating func onRoll(_ roll: Double) -> Int {
         guard active != nil else { return 0 }
         guard let currentAnchor = anchor else {
@@ -52,6 +59,6 @@ struct KnobTracker {
         if steps != 0 {
             anchor = KnobTracker.wrapDegrees(currentAnchor + Double(steps) * stepDegrees)
         }
-        return steps
+        return clockwiseIncreases ? -steps : steps
     }
 }

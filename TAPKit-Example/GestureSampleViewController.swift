@@ -137,7 +137,7 @@ final class GestureSampleViewController: UIViewController, TAPKitDelegate {
     private func applyKnob(_ event: String?, identifier: String) {
         if event == "start" {
             statusLabel.text = "Knob \(knob.active ?? 0) grabbed"
-            TAPKit.sharedKit.vibrate(durations: [40], forIdentifiers: [identifier])
+            TAPKit.sharedKit.vibrate(durations: [100], forIdentifiers: [identifier])
         } else if event == "release" {
             statusLabel.text = "Released"
         }
@@ -156,7 +156,6 @@ final class GestureSampleViewController: UIViewController, TAPKitDelegate {
                 buzz(identifier)
             case .mode(let name):
                 detailLabel.text = "Mode \(name)"
-                buzz(identifier)
             case .rotate(let degrees):
                 padView.transform = CGAffineTransform(rotationAngle: CGFloat(degrees * 1.8) * .pi / 180)
             case .drag(let dx, let dy):
@@ -184,7 +183,7 @@ final class GestureSampleViewController: UIViewController, TAPKitDelegate {
         guard let identifier = identifier else {
             return
         }
-        TAPKit.sharedKit.vibrate(durations: [40], forIdentifiers: [identifier])
+        TAPKit.sharedKit.vibrate(durations: [100], forIdentifiers: [identifier])
     }
 
     private func showKnob(_ show: Bool) {

@@ -14,7 +14,7 @@ description: >-
 
 TAPKit is a Swift framework (Objective-C compatible) for receiving input from TAP wearable devices over BLE. This skill is the quick reference for agents working **in this repository**. The full API documentation lives in [README.md](../../../README.md) and a complete working integration is in `TAPKit-Example/ViewController.swift`.
 
-App-building skills (getting started, tapping, air gestures, motion, raw sensors, knob, D-Pad) live in `plugins/tapkit-ios-sdk/skills/` and are what [`install-skills.sh`](../../../install-skills.sh) copies into other projects. The connect order those skills teach: add the framework and `NSBluetoothAlwaysUsageDescription`, pair in Settings, `addDelegate`, `setDefaultTAPInputMode` (and `setDefaultTAPXRState` for TapXR and TapBand), then `start()`.
+App-building skills (getting started, tapping, air gestures, motion, raw sensors, knob, D-Pad, standby, build-an-app) live in `plugins/tapkit-ios-sdk/skills/` and are what [`install-skills.sh`](../../../install-skills.sh) copies into other projects. The connect order those skills teach: add the framework and `NSBluetoothAlwaysUsageDescription`, pair in Settings, `addDelegate`, `setDefaultTAPInputMode` (and `setDefaultTAPXRState` for TapXR and TapBand), then `start()`.
 
 ## Core concepts
 
@@ -90,7 +90,7 @@ Example: `combination == 5` (binary `00101`) = thumb + middle.
 
 ## Raw detections vs processed air gestures
 
-The sensor sends class indexes 100–114 (idle, swipes, pinches, holds, fist). Every Tap SDK receives that stream. iOS TAPKit post-processes it (200 ms cooldown, hold latching) into `TAPXRAirGesture` edges on `tapXRAirGestured`. `TAPXRAirGesture.None` is `0`; do not switch on 100–114 in that callback. Full table: `plugins/tapkit-ios-sdk/skills/tapkit-air-gestures/SKILL.md`.
+The sensor sends class indexes 100–114 (idle, swipes, pinches, holds, fist). TAPKit post-processes that stream automatically (100 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) into `TAPXRAirGesture` edges on `tapXRAirGestured`. That processed callback is the recommended path. Set `processAirGestures = false` to receive the original class indexes on `tapXRRawAirGestureClass`. `TAPXRAirGesture.None` is `0`; do not switch on 100–114 in `tapXRAirGestured`. Full table: `plugins/tapkit-ios-sdk/skills/tapkit-air-gestures/SKILL.md`.
 
 ```swift
 func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
@@ -110,7 +110,7 @@ func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
 
 ```swift
 TAPKit.sharedKit.getConnectedTaps()                          // [identifier: name]
-TAPKit.sharedKit.vibrate(durations: [500, 100, 500], forIdentifiers: nil) // ms on/pause pairs
+TAPKit.sharedKit.vibrate(durations: [100], forIdentifiers: nil) // one 100 ms haptic
 TAPKit.sharedKit.readBatteryLevel(forIdentifiers: nil)       // result via delegate
 ```
 
@@ -127,6 +127,10 @@ TAPKit.sharedKit.setStandbyState(true, forIdentifiers: [uuid])
 ```
 
 Features (`TAPV2DeviceFeature`): `.rawIMUData`, `.modelDetection`, `.imuMotionData`, `.triggerDetections` (reserved), `.standbyGestureDetection`.
+
+Haptics: read the Haptics section in `tapkit-build-an-app`, and get the human's approval for the haptics plan before wiring it in. Propose the events from the interaction skills the app uses. A single haptic is 100 ms.
+
+Standby: `plugins/tapkit-ios-sdk/skills/tapkit-standby/SKILL.md`. Keep the feature name `standbyGestureDetection`.
 
 Note: `setTAPInputMode` also writes these features under the hood, so a later mode change can overwrite direct feature writes.
 

@@ -6,6 +6,7 @@ import TAPKit
 
 final class QuickstartViewController: UIViewController, TAPKitDelegate {
     private let statusLabel = UILabel()
+    private var didVibrateOnFirstConnect = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -33,7 +34,10 @@ final class QuickstartViewController: UIViewController, TAPKitDelegate {
 
     func tapConnected(withIdentifier identifier: String, name: String) {
         statusLabel.text = "Connected: \(name)"
-        TAPKit.sharedKit.vibrate(durations: [100, 100, 100], forIdentifiers: [identifier])
+        if didVibrateOnFirstConnect == false {
+            didVibrateOnFirstConnect = true
+            TAPKit.sharedKit.vibrate(durations: [100], forIdentifiers: [identifier])
+        }
     }
 
     func tapDisconnected(withIdentifier identifier: String) {
