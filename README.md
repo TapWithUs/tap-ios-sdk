@@ -474,7 +474,7 @@ func rawClassMeaning(_ classIndex: Int) -> String {
 }
 ```
 
-**iOS processed layer.** TAPKit post-processes the stream automatically (200 ms cooldown, hold latching, swipe debounce) and delivers `TAPXRAirGesture` on `tapXRAirGestured`. That is the recommended app-facing air-gesture API on iOS. Do not filter those events a second time.
+**iOS processed layer.** TAPKit post-processes the stream automatically and delivers `TAPXRAirGesture` on `tapXRAirGestured`. A latched hold releases only after idle frames last at least 150 ms. A non-idle frame in that window keeps the hold. The 200 ms cooldown starts after the confirmed release. No two swipes, of any direction, emit within 300 ms of the previous emitted swipe. These windows use elapsed time, not frame count. That is the recommended app-facing air-gesture API on iOS. Do not filter those events a second time.
 
 ---
 
@@ -523,7 +523,7 @@ func tapAirGestured(identifier: String, gesture: TAPAirGesture) {
 
 ## TAPXRAirGesture (iOS processed layer)
 
-Delivered via `tapXRAirGestured`. TAPKit post-processes the raw class stream (debounce and hold latching) and fuses mouse movement with pinch states for drag/click detection on some TapXR hardware paths.
+Delivered via `tapXRAirGestured`. TAPKit post-processes the raw class stream (150 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) and fuses mouse movement with pinch states for drag/click detection on some TapXR hardware paths.
 
 ```swift
 @objc public enum TAPXRAirGesture : Int {
@@ -568,7 +568,7 @@ Use `gesture.descriptionString()` for debugging.
 
 `PotentialDragOrClick*` (10–13) can appear on some TapXR hardware while TAPKit is still deciding click versus drag. Ignore it until a click, drag, or drop arrives. Current developer firmware goes through the processed converter, which emits click, drag, drop, swipe, and fist edges, not the potential cases.
 
-Map from raw class (after post-process): `LEFT`→`SwipeLeft`, `AB`→`ClickIndex`, `AB_HOLD`→`DragIndex` (once), idle after a hold→`Drop` or `FistEnd`.
+Map from raw class (after post-process): `LEFT`→`SwipeLeft`, `AB`→`ClickIndex`, `AB_HOLD`→`DragIndex` (once). `Drop` or `FistEnd` arrives after the hold-release debounce confirms the release.
 
 ---
 

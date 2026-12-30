@@ -90,7 +90,7 @@ Example: `combination == 5` (binary `00101`) = thumb + middle.
 
 ## Raw detections vs processed air gestures
 
-The sensor sends class indexes 100–114 (idle, swipes, pinches, holds, fist). TAPKit post-processes that stream automatically (200 ms cooldown, hold latching) into `TAPXRAirGesture` edges on `tapXRAirGestured`. That processed callback is the recommended path. Set `processAirGestures = false` to receive the original class indexes on `tapXRRawAirGestureClass`. `TAPXRAirGesture.None` is `0`; do not switch on 100–114 in `tapXRAirGestured`. Full table: `plugins/tapkit-ios-sdk/skills/tapkit-air-gestures/SKILL.md`.
+The sensor sends class indexes 100–114 (idle, swipes, pinches, holds, fist). TAPKit post-processes that stream automatically (150 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) into `TAPXRAirGesture` edges on `tapXRAirGestured`. That processed callback is the recommended path. Set `processAirGestures = false` to receive the original class indexes on `tapXRRawAirGestureClass`. `TAPXRAirGesture.None` is `0`; do not switch on 100–114 in `tapXRAirGestured`. Full table: `plugins/tapkit-ios-sdk/skills/tapkit-air-gestures/SKILL.md`.
 
 ```swift
 func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {

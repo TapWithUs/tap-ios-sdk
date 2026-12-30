@@ -49,7 +49,7 @@ SwiftUI: own a `TapSession` on an `ObservableObject`, publish the latest event, 
 
 ## Air gestures
 
-On TapXR and TapBand, TAPKit post-processes the raw class stream automatically (200 ms cooldown, hold latching, swipe debounce) and delivers edges on `tapXRAirGestured`. Use that callback. Do not filter those events a second time. Details and the raw table: `tapkit-air-gestures`.
+On TapXR and TapBand, TAPKit post-processes the raw class stream automatically (150 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) and delivers edges on `tapXRAirGestured`. Use that callback. Do not filter those events a second time. Details and the raw table: `tapkit-air-gestures`.
 
 ```swift
 func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {

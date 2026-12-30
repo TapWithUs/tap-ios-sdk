@@ -69,7 +69,7 @@ Tap bits: thumb = 1, index = 2, middle = 4, ring = 8, pinky = 16.
 
 TAPKit receives the **raw** gesture detections from the sensor (class indexes 100–114: idle, thumb swipes, pinches, pinch-holds, fist, fist-hold). See `tapkit-air-gestures` and `README.md` for the table.
 
-iOS TAPKit post-processes that stream automatically (200 ms cooldown, hold latching, swipe debounce) and delivers **edges** on `tapXRAirGestured`. Use that processed callback. Set `processAirGestures = false` only when the app needs the original class indexes on `tapXRRawAirGestureClass`:
+iOS TAPKit post-processes that stream automatically (150 ms hold-release debounce, 300 ms swipe lockout, 200 ms cooldown, hold latching) and delivers **edges** on `tapXRAirGestured`. Use that processed callback. Set `processAirGestures = false` only when the app needs the original class indexes on `tapXRRawAirGestureClass`:
 
 ```swift
 func tapXRAirGestured(identifier: String, gesture: TAPXRAirGesture) {
@@ -126,4 +126,4 @@ Only for work on the SDK itself (not for apps that use it):
 - The canonical integration sample is `TAPKit-Example/ViewController.swift`.
 - `.cursor/skills/tapkit-ios-sdk/SKILL.md` is the in-repo reference for agents editing this SDK. The installable app skills live under `plugins/tapkit-ios-sdk/skills/` and are what `install-skills.sh` copies.
 - When the public API changes, update `README.md`, `AGENTS.md`, `.cursor/rules/tapkit-ios-sdk.mdc`, and the matching skill.
-- Installer check (no Xcode required): `bash tests/check_install_skills.sh`. If `swiftc` is on `PATH`, that script also compiles the knob and D-Pad logic tests.
+- Installer check (no Xcode required): `bash tests/check_install_skills.sh`. If `swiftc` is on `PATH`, that script also compiles the knob, D-Pad, and gesture postprocessor logic tests.

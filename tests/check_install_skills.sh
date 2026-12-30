@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run the skill installer against a temp folder and check the copied files.
 # Uses the checkout next to this script. It does not download from GitHub.
-# Compiles the knob / D-Pad logic tests and the sensitivity parity tests when swiftc is on PATH.
+# Compiles the knob / D-Pad logic tests, the gesture postprocessor tests, and the sensitivity parity tests when swiftc is on PATH.
 
 set -euo pipefail
 
@@ -97,6 +97,21 @@ if command -v swiftc >/dev/null 2>&1; then
     "$ROOT/plugins/tapkit-ios-sdk/skills/tapkit-dpad/scripts/DpadController.swift" \
     "$ROOT/tests/SkillLogicTests.swift"
   "$work/skill-logic"
+  post="$work/postprocess-src"
+  mkdir -p "$post"
+  for src in \
+    "$ROOT/TAPKit-iOS/AirGesture/GesturePostprocessor.swift" \
+    "$ROOT/TAPKit-iOS/AirGesture/TAPXRAirGesture.swift" \
+    "$ROOT/TAPKit-iOS/AirGesture/TAPXRV2AirGestureConverter.swift"
+  do
+    sed 's/@objc //g' "$src" > "$post/$(basename "$src")"
+  done
+  swiftc -o "$work/gesture-postprocess" \
+    "$post/GesturePostprocessor.swift" \
+    "$post/TAPXRAirGesture.swift" \
+    "$post/TAPXRV2AirGestureConverter.swift" \
+    "$ROOT/tests/GesturePostprocessorTests.swift"
+  "$work/gesture-postprocess"
   # Linux swiftc has no Objective-C interop, so this copies the SDK sources
   # and drops `@objc` before compiling. Xcode still builds the originals.
   sens="$work/sensitivity-src"
